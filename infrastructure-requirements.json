@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "artefact": "billing",
+  "requirements": [
+    {
+      "id": "billing-postgres",
+      "kind": "postgresql",
+      "port": "database",
+      "contract": "CONTRACT.md",
+      "compatibility": "Application PostgreSQL 18; pg-compatible pool; scoped owner migration/runtime/diagnostic roles, exact decimal transactions, unique constraints, RLS, durable outbox and DB-01 logical/PITR recovery; no direct specialised search requirement.",
+      "optional": false,
+      "failureBehavior": "Refuse affected operations on missing, incompatible or unsafe persistence. Preserve pending certainty, restore and reconcile source checkpoints before re-enabling; never use an ephemeral fallback."
+    }
+  ]
+}
