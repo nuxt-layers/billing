@@ -131,38 +131,37 @@ export interface AccessResource { scope: Scope; kind: string; id?: UUID; control
 export interface AccessDecision { allowed: boolean; reason: string }
 export interface PortRequest { interfaceId: string; action: OperationName; scope: Scope; subject?: Ref; payload: Json; operationId?: UUID; purpose: string; correlationId: string }
 export type PortResult = { status: 'qualified'; value: Json; evidence: readonly Ref[]; asOf: Instant; revision: string } | { status: 'denied'|'unavailable'|'unknown'|'unsupported'|'inconsistent'; reason: string; evidence?: readonly Ref[] }
-export interface QualificationPort { qualify(request: PortRequest): Promise<PortResult> }
 export interface BillingBindings {
   database: import('pg').Pool
   resolveCaller(event: unknown): Promise<Caller | null>
   decide(caller: Caller, action: string, resource: AccessResource): Promise<AccessDecision>
-  clock: QualificationPort
-  configuration: QualificationPort
-  party: QualificationPort
-  audit: QualificationPort
-  logging: QualificationPort
-  'legal-compliance': QualificationPort
-  privacy: QualificationPort
-  'message-queue'?: QualificationPort
-  scheduler?: QualificationPort
-  pricing?: QualificationPort
-  invoice?: QualificationPort
-  accounting?: QualificationPort
-  'payment-gateway'?: QualificationPort
-  integrations?: QualificationPort
-  workflow?: QualificationPort
-  notifications?: QualificationPort
-  reporting?: QualificationPort
-  search?: QualificationPort
-  caching?: QualificationPort
-  observability?: QualificationPort
-  storage?: QualificationPort
-  export?: QualificationPort
-  'theme-manager'?: QualificationPort
-  ui?: QualificationPort
-  help?: QualificationPort
-  localisation?: QualificationPort
-  'source-qualification'?: QualificationPort
+  clock: TypedQualificationPort<'current-time'|'calendar-periods'|'temporal-arithmetic'|'temporal-validation'|'time-zone-interpretation'>
+  configuration: TypedQualificationPort<'setting-declaration'|'effective-settings'>
+  party: TypedQualificationPort<'party-reference'|'representation-evidence'>
+  audit: TypedQualificationPort<'evidence-intake'|'evidence-definition'>
+  logging: TypedQualificationPort<'diagnostic-intake'>
+  'legal-compliance': TypedQualificationPort<'qualified-constraint'|'hold-instruction'|'privacy-custodian'>
+  privacy: TypedQualificationPort<'disclosure-constraint'|'retention-coordination'>
+  'message-queue'?: TypedQualificationPort<'message-handoff'>
+  scheduler?: TypedQualificationPort<'schedule-registration'|'occurrence-dispatch'>
+  pricing?: TypedQualificationPort<'price-decision'|'quote'>
+  invoice?: TypedQualificationPort<'invoice-issue'|'credit-debit-document'|'document-settlement-status'>
+  accounting?: TypedQualificationPort<'financial-operation-result'|'authority-reconciliation'>
+  'payment-gateway'?: TypedQualificationPort<'payment-initiation'|'payment-refund'|'payment-reconciliation'>
+  integrations?: TypedQualificationPort<'provider-operation'|'callback-intake'|'synchronisation'>
+  workflow?: TypedQualificationPort<'procedure-requirement-evidence'|'approval-case'|'approval-outcome'>
+  notifications?: TypedQualificationPort<'notice-intake'|'delivery-status'>
+  reporting?: TypedQualificationPort<'report-query'>
+  search?: TypedQualificationPort<'source-registration'|'index-projection'>
+  caching?: TypedQualificationPort<'cache-read'|'cache-write'|'cache-invalidation'>
+  observability?: TypedQualificationPort<'signal-intake'>
+  storage?: TypedQualificationPort<'file-placement'|'file-delivery'|'file-deletion'>
+  export?: TypedQualificationPort<'generate-file'>
+  'theme-manager'?: TypedQualificationPort<'effective-theme'>
+  ui?: TypedQualificationPort<'component-library'>
+  help?: TypedQualificationPort<'contextual-help'>
+  localisation?: TypedQualificationPort<'translation-request'>
+  'source-qualification'?: TypedQualificationPort<'source-qualification'>
   presentation?: boolean
   basePath?: string
 }
@@ -185,7 +184,100 @@ export function composeBilling(bindings: BillingBindings): Promise<BillingCompos
 export function createBillingTestDouble(bindings: BillingBindings): Promise<BillingComposition>
 ```
 
-QualificationPort is a Billing-owned boundary for binding and test simulation, not a claimed provider operation. Its request interfaceId must be one of the provider identifiers in the dependency table or declaration below; action, scope and permitted facts correspond to the originating operation. It must return qualified owner evidence, never fabricate a success, caller, price, legal rule, receipt or approval. The value is constrained by the applicable row of the dependency table and the lifecycle rules (for example pricing returns exact Amounts components and provenance, handoffs return StatusReceipt, time returns qualified instant/interval, configuration returns Settings, evidence intake returns independently qualified receipt references). Incomplete or incorrectly shaped values are unavailable, not successful. Where actual provider exports are available the Billing-owned binding implements their public interface; no host-written domain logic. This generic boundary intentionally does not establish an unpublished provider API; exact adapter contracts remain subject to reconciliation. Identity and Authentication qualify resolveCaller; Authorisation qualifies decide. Error Normalisation's root normaliseError and UUID Generator's intended generation/validation are direct library dependencies, not host service implementations. Never substitute random identifiers or local authorisation in operational mode.
+TypedQualificationPort is a Billing-owned boundary for binding and test simulation, not a claimed provider operation. Its request interfaceId must be one of the provider identifiers in the dependency table or declaration below; action, scope and permitted facts correspond to the originating operation. It must return qualified owner evidence, never fabricate a success, caller, price, legal rule, receipt or approval. The value is constrained by the applicable row of the dependency table and the lifecycle rules (for example pricing returns exact Amounts components and provenance, handoffs return StatusReceipt, time returns qualified instant/interval, configuration returns Settings, evidence intake returns independently qualified receipt references). Incomplete or incorrectly shaped values are unavailable, not successful. Where actual provider exports are available the Billing-owned binding implements their public interface; no host-written domain logic. This generic boundary intentionally does not establish an unpublished provider API; exact adapter contracts remain subject to reconciliation. Identity and Authentication qualify resolveCaller; Authorisation qualifies decide. Error Normalisation's root normaliseError and UUID Generator's intended generation/validation are direct library dependencies, not host service implementations. Never substitute random identifiers or local authorisation in operational mode.
+
+
+### Binding payload requirements
+
+The following defines the Billing-facing request and result at each binding. These are local structural target types, not exported methods of any other artefact. `PortRequest` fields provide scope, action, subject, operation identity and correlation for every row. A binding must refuse unknown interface IDs and reject unqualified or expired results. A receipt contains a reference to independently authoritative evidence, not just a transport acknowledgement.
+
+```ts
+export interface TimeReading { instant: Instant; quality: 'qualified'|'unqualified'; uncertaintyMs: number; provenance: Ref }
+export interface QualifiedParty { party: Ref; role: 'issuer'|'counterparty'|'payer'|'beneficiary'; representation: Ref; valid: Interval }
+export interface PriceBasis { itemKey: string; basis: Basis; quantity: Quantity; direction: Direction; currency: Currency }
+export interface PriceDecision { price: Ref; valid: Interval; quantity: Quantity; rate: Money; qualifiedAmounts?: Amounts; allowance?: Quantity; rules: readonly Ref[]; expiresAt?: Instant }
+export interface ConstraintRequest { resource: Ref; operation: OperationName; interval?: Interval; party?: Ref; direction?: Direction; currency?: Currency; facts: readonly Ref[] }
+export interface ConstraintDecision { status: 'allowed'|'held'|'forbidden'; constraints: readonly Ref[]; procedureRequired: boolean; noticeRequired: boolean; evidenceTier: 'standard'|'controlled'|'critical'; expiresAt?: Instant }
+export interface EvidenceReceipt { source: Ref; tier: 'standard'|'controlled'|'critical'; state: 'pending'|'accepted'|'confirmed'|'rejected'|'unknown'; receipt?: Ref; coverage: 'complete'|'partial'|'unknown' }
+export interface DestinationIntent { id: UUID; subject: Ref; snapshotDigest: string; direction: Direction; parties: readonly Ref[]; amount: Amounts; purpose: string; authority: readonly Ref[]; period: Interval; original?: Ref }
+export interface PaymentIntent { id: UUID; subject: Ref; snapshotDigest: string; amount: Money; merchantOrPayee: Ref; payerAuthority: Ref; balanceEvidence: Ref; purpose: 'collection'|'refund' }
+export interface SourceQualification { source: Ref; arrangement: Ref; itemKey: string; interval: Interval; purpose: string }
+export interface SourceFacts { source: Ref; agreement: Ref; evidence: readonly EvidenceInput[]; price?: Ref; allowance?: Ref; coverage: 'complete'|'partial'|'unknown' }
+export interface ScheduleBinding { arrangement: Ref; rule: PeriodRule; effective: Interval; occurrenceKey: string }
+export interface HandoffQuery { intentId: UUID; subject: Ref; snapshotDigest: string; externalRefs: readonly Ref[] }
+export interface NoticeIntent { id: UUID; subject: Ref; template: Ref; recipient: Ref; requiredBy?: Instant; parameters: Readonly<Record<string,Json>> }
+export interface FileIntent { job: Ref; format: 'json'|'csv'; purpose: string; contentDigest: string; size: number; expiry: Instant }
+export interface BindingShapes {
+  'current-time': { input: {}; output: TimeReading }
+  'calendar-periods': { input: { rule: PeriodRule; interval: Interval }; output: readonly Interval[] }
+  'temporal-arithmetic': { input: { interval: Interval; seconds: number; zone: string }; output: Interval }
+  'temporal-validation': { input: { instant: Instant; zone: string }; output: { valid: boolean } }
+  'time-zone-interpretation': { input: { civil: string; zone: string; gapRule: string; foldRule: string }; output: TimeReading }
+  'setting-declaration': { input: { declarations: BillingResources['settings'] }; output: { receipt: Ref } }
+  'effective-settings': { input: { keys: readonly string[]; change?: { expectedRevision: Revision; effectiveAt: Instant; values: Readonly<Record<string,Json>> } }; output: Settings }
+  'party-reference': { input: { party: Ref; role: QualifiedParty['role']; at: Instant }; output: QualifiedParty }
+  'representation-evidence': { input: { party: Ref; representative: Ref; at: Instant }; output: QualifiedParty }
+  'evidence-definition': { input: { types: readonly string[]; revision: Revision }; output: { receipt: Ref } }
+  'evidence-intake': { input: { event: EventEnvelope; tier: EvidenceReceipt['tier']; policy: readonly Ref[] }; output: EvidenceReceipt }
+  'diagnostic-intake': { input: { code: string; stage: string; severity: 'debug'|'info'|'warn'|'error'|'critical'; elapsedMs?: number; count?: number; error?: PublicError }; output: { receipt?: Ref; state: 'accepted'|'pending'|'unknown' } }
+  'qualified-constraint': { input: ConstraintRequest; output: ConstraintDecision }
+  'hold-instruction': { input: { resource: Ref }; output: readonly DispositionInstruction[] }
+  'privacy-custodian': { input: DispositionStatus; output: { receipt: Ref } }
+  'disclosure-constraint': { input: ConstraintRequest & { fields: readonly string[] }; output: { permittedFields: readonly string[]; policy: Ref } }
+  'retention-coordination': { input: ConstraintRequest; output: { rule: Ref; disposeAfter?: Instant; held: boolean } }
+  'message-handoff': { input: EventEnvelope; output: { receipt: Ref; state: 'accepted'|'unknown' } }
+  'schedule-registration': { input: ScheduleBinding; output: { schedule: Ref } }
+  'occurrence-dispatch': { input: { schedule: Ref; occurrenceKey: string; dueAt: Instant }; output: { receipt: Ref } }
+  'price-decision': { input: PriceBasis; output: PriceDecision }
+  'quote': { input: PriceBasis & { quote: Ref }; output: PriceDecision }
+  'invoice-issue': { input: DestinationIntent; output: StatusReceipt }
+  'credit-debit-document': { input: DestinationIntent & { original: Ref }; output: StatusReceipt }
+  'document-settlement-status': { input: HandoffQuery; output: StatusReceipt }
+  'financial-operation-result': { input: DestinationIntent; output: StatusReceipt }
+  'authority-reconciliation': { input: HandoffQuery; output: StatusReceipt }
+  'payment-initiation': { input: PaymentIntent; output: StatusReceipt }
+  'payment-refund': { input: PaymentIntent; output: StatusReceipt }
+  'payment-reconciliation': { input: HandoffQuery; output: StatusReceipt }
+  'provider-operation': { input: { provider: Ref; operation: OperationName; intent: Ref; originalKey: string; snapshotDigest: string }; output: { receipt: Ref; state: EffectState; subject?: Ref; features: readonly string[] } }
+  'callback-intake': { input: { provider: Ref; receipt: Ref; originalKey: string }; output: StatusReceipt }
+  'synchronisation': { input: { provider: Ref; cutoff: Instant; checkpoint?: string }; output: { coverage: Qualified<Interval>; receipts: readonly Ref[]; checkpoint: string } }
+  'procedure-requirement-evidence': { input: ConstraintRequest; output: { required: boolean; procedure?: Ref; completion?: Ref } }
+  'approval-case': { input: { action: OperationName; subject: Ref; snapshotDigest: string; expiresAt: Instant }; output: { case: Ref } }
+  'approval-outcome': { input: { case: Ref; snapshotDigest: string }; output: { decision: 'approved'|'rejected'|'pending'; approvals: readonly Approval[] } }
+  'notice-intake': { input: NoticeIntent; output: { notice: Ref; receipt: Ref } }
+  'delivery-status': { input: { notice: Ref }; output: { state: 'pending'|'delivered'|'failed'|'unknown'; observedAt: Instant; receipt?: Ref } }
+  'report-query': { input: SummaryQuery; output: Qualified<Summary> }
+  'source-registration': { input: { source: 'billing'; fields: readonly string[] }; output: { receipt: Ref } }
+  'index-projection': { input: { subject: Ref; description?: string; withdrawn: boolean }; output: { receipt: Ref } }
+  'cache-read': { input: { key: string; revision: string }; output: { hit: boolean; summary?: Qualified<Summary> } }
+  'cache-write': { input: { key: string; summary: Qualified<Summary>; ttlSeconds: number }; output: { accepted: boolean } }
+  'cache-invalidation': { input: { key: string }; output: { accepted: boolean } }
+  'signal-intake': { input: { code: string; count?: number; elapsedMs?: number; observedAt: Instant }; output: { receipt?: Ref } }
+  'file-placement': { input: FileIntent; output: { file: Ref; receipt: Ref } }
+  'file-delivery': { input: { job: Ref; file: Ref; purpose: string }; output: { file: Ref; receipt: Ref } }
+  'file-deletion': { input: { job: Ref; file: Ref }; output: { receipt: Ref } }
+  'generate-file': { input: { job: Ref; format: string; source: Ref }; output: { file: Ref; receipt: Ref } }
+  'effective-theme': { input: { locale: string }; output: { theme: Ref } }
+  'component-library': { input: { names: readonly BillingViewName[] }; output: { available: boolean; revision: string } }
+  'contextual-help': { input: { topic: string; locale: string; audience: string }; output: { resource: Ref } }
+  'translation-request': { input: { source: Ref; locale: string }; output: { approvedVariant: Ref } }
+  'source-qualification': { input: SourceQualification; output: SourceFacts }
+}
+export type BindingId = keyof BindingShapes
+export interface TypedQualificationPort<K extends BindingId> {
+  qualify<I extends K>(request: Omit<PortRequest, 'interfaceId'|'payload'> & {
+    interfaceId: I; payload: BindingShapes[I]['input']
+  }): Promise<
+    | { status: 'qualified'; value: BindingShapes[I]['output']; evidence: readonly Ref[]; asOf: Instant; revision: string }
+    | Exclude<PortResult, { status: 'qualified' }>
+  >
+}
+```
+
+Use the typed qualification shape for each provider's own declared interface IDs. Cache bindings use cache-read/write/invalidation; source-qualification is an explicit consumer-owned input adapter for selected source owners, not a separate capability. Storage handles bytes through its actual StorageService; the file metadata and receipt shapes above cannot replace its byte-transfer calls. Theme and UI resources are registered through their actual public Nuxt contribution where selected; a positive qualification by itself is not a presentation implementation. Exact provider wrappers must be implemented inside Billing's reusable integration, not by each consumer.
+
+Accounting mapping is concrete at the target boundary: map Billing's source reference to `{ owner:'billing', type:kind, id, version:String(revision), tenantId }`; submit `recordFact` with Accounting's bookId selected by separately qualified entity/book mapping, idempotencyKey derived from the immutable Billing intent/component, correlationId, and payload `{ ownerRef, sourceRevision, predecessor?, occurredAt?, effectiveDate, taxDate?, component, factKind:'billing', amounts:[{amount,currency}], quantities?, partyRef?, evidenceRefs }`. Effective date must be qualified in the accounting entity's civil calendar. Billable and supplier amounts and adjustments retain their direction and signed source components. Do not prescribe ledger postings. Do not include Billing private policy or raw evidence; use permitted opaque evidence references. Accounting returns its CommandResult with separately stated certainty and resulting SourceFact or operation reference; a confirmed fact intake is not posted recognition. Query getSourceStatus for the registered source with accounting.source:submit, or a permitted read grant; compare latestRevision, posting, openItems and reconciliationRequired. Never invent sourceEffectKey or financial balances, never infer settlement from accepted fact intake. Unknown or mismatched mapping holds the Accounting handoff. This is a target-to-target mapping, not accepted integration.
+
 
 ### Dependency reconciliation register
 
@@ -209,7 +301,7 @@ Provider declarations below signify required conceptual interfaces, not successf
 | scheduler | Unpublished: Recurring and unattended mode; absence: Manual authorised one-off operations remain; unattended execution unavailable. |
 | pricing | Unpublished: Rated price or quote mode; absence: Only separately authorised fixed commercial basis; otherwise hold. |
 | invoice | Unpublished: Selected invoice workflow; absence: Charge remains locally authoritative; document status unavailable/pending. |
-| accounting | 1.0.0-target: recordFact with factKind billing, source owner/id/revision, component, sourceEffectKey, predecessor, amounts/quantities, party and evidence; getSourceStatus by owner/type/id/revision returns separately qualified posting/open amounts/settlement/reservation. Map Accounting exact target source inputs, not a journal command; verify book/entity authority, components and correction identity; target only, not proven compatible. |
+| accounting | 1.0.0-target: recordFact with factKind billing, source owner/id/revision, component, predecessor, amounts/quantities, party and evidence; Accounting derives sourceEffectKey. getSourceStatus by owner/type/id/revision returns independently qualified posting, open items, commitments and reconciliation status. Settlement confirmation needs separately qualified financial evidence. Map Accounting exact target source inputs, not a journal command; verify book/entity authority, components and correction identity; target only, not proven compatible. |
 | payment-gateway | Unpublished: Selected collection or refund workflow; absence: Payment/refund unavailable; no effect inferred. |
 | integrations | Unpublished: External authority mode; absence: Native scope remains independent; selected external scope held without fallback. |
 | workflow | Unpublished: Binding procedure mode; absence: Hold effect when procedure required and unavailable. |
@@ -229,7 +321,7 @@ Source owners do not need an import edge to Billing: Subscription (agreement, en
 
 ### Infrastructure and operational behaviour
 
-Require durable transactional relational store with scoped owner credentials, exact decimals, isolation, unique constraints, recoverable history and outbox; use governing infrastructure resource declarations. Current declared Docker Desktop resource is application PostgreSQL 18 with owner migration/runtime/diagnostic roles. DB-01 requires owner schema/grants/RLS and logical/PITR recovery evidence; DB-SEARCH-01 applies only if specialised database search selected, not required for bounded native exact filters. No direct Temporal, broker, S3, private provider network or infrastructure administration dependency; Scheduler/Workflow/Message Queue own their resource requirements. Optional retained bytes use Storage's approved resource. Infrastructure owner/host provisions resources and installation backup/restore; Billing owns migration, record recovery and reconciliation. No fallback to ephemeral store, test provider or uncatalogued deployment.
+Require durable transactional relational store with scoped owner credentials, exact decimals, isolation, unique constraints, recoverable history and outbox; use governing infrastructure resource declarations. Current declared Docker Desktop resource is application PostgreSQL 18 with owner migration/runtime/diagnostic roles. DB-01 requires owner schema/grants/RLS and logical/PITR recovery evidence; DB-SEARCH-01 applies only if specialised database search selected, not required for bounded native exact filters. UTC-01 qualified time is required through the Clock binding; no direct time-service administration. No direct Temporal, broker, S3, private provider network or infrastructure administration dependency; Scheduler/Workflow/Message Queue own their resource requirements. Optional retained bytes use Storage's approved resource. Infrastructure owner/host provisions resources and installation backup/restore; Billing owns migration, record recovery and reconciliation. No fallback to ephemeral store, test provider or uncatalogued deployment.
 
 Initialise by validating schema/compatible migrations, scoped credentials, required ports, settings, authority epochs, source checkpoints and outstanding operations; refuse affected commands until ready. Health separates installed, configured, enabled, operational, degraded and authorised; expose scoped redacted store/worker/authority readiness, queue depth and oldest age, held counts, time/provider/evidence status, last checkpoint and recovery time. Stop accepting new work on shutdown, persist checkpoints/leases, finish safe local transactions within 30 seconds or abandon lease for retry; never abandon a committed fact. Scheduled activities: due cycles, late-evidence checks, handoff and provider reconciliation, expiry/dispute deadline and notice checks, outbox relay, archive/disposition and export expiry. Stable occurrence key and scope lease prevent overlaps; missed work reconciles from durable checkpoints, not skipped or blindly repeated. Bound worker leases to 5 minutes with renewal and fencing; timeout/cancellation stops uncommitted work only. Scheduler supplies activation, Billing owns outcomes and work state. Backpressure preserves mandatory evidence/outbox; refuse further effects when durable capacity is unsafe. Use jittered bounded retries, quarantine permanent/conflicting inputs, reauthorise protected work and expose operator retry/reconcile/cancel controls. No automatic compensation without separately approved commercial authority.
 

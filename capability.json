@@ -287,7 +287,12 @@
       "contractVersion": null,
       "contractStatus": "unpublished",
       "optional": true,
-      "purpose": "Optional derived summary acceleration; absence: Bounded authoritative reads."
+      "purpose": "Optional derived summary acceleration; absence: Bounded authoritative reads.",
+      "interfaces": [
+        "cache-read",
+        "cache-write",
+        "cache-invalidation"
+      ]
     },
     {
       "capability": "Observability",
