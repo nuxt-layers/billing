@@ -47,13 +47,13 @@
     },
     {
       "capability": "Authentication",
-      "contractVersion": "1",
+      "contractVersion": "2",
       "optional": false,
       "interfaces": [
         "authentication-assertion",
         "reauthentication"
       ],
-      "purpose": "Protected operations and qualified assurance"
+      "purpose": "Published v2 target for complete assertion/reauthentication and guest/service scope; compatible v1 human-only subset requires qualification; no fabricated assurance."
     },
     {
       "capability": "Authorisation",
@@ -126,7 +126,7 @@
         "evidence-intake",
         "evidence-definition"
       ],
-      "purpose": "Accountable evidence and required capture guarantees"
+      "purpose": "Published 1.0.0-target intake, definitions, independent custody and source relay; incompatible legacy development candidate is not accepted."
     },
     {
       "capability": "Logging",
@@ -168,7 +168,7 @@
       "interfaces": [
         "message-handoff"
       ],
-      "purpose": "Distributed relay mode; absence: Retain durable source outbox; direct authorised consumption only where selected; distributed relay unavailable."
+      "purpose": "Committed outbox transport; documented custody semantics mapped; exact callable shape pending provider publication. Absent distributed mode: retain outbox; direct authorised consumption only."
     },
     {
       "capability": "Scheduler",
@@ -384,6 +384,11 @@
       "optional": false
     },
     {
+      "port": "resolveScope",
+      "optional": false,
+      "purpose": "Strong Identity standing, authoritative controlling group, entity and installation/tenant context; never supplied by browser."
+    },
+    {
       "port": "decide",
       "optional": false
     },
@@ -497,7 +502,7 @@
     }
   ],
   "integration": {
-    "composition": "One composeBilling operation; optional Nuxt layer; <=50 capability-specific host lines.",
+    "composition": "One composeBilling operation; resolveCaller, resolveScope and decide from qualified IAM; optional Nuxt layer; <=50 capability-specific host lines.",
     "consumers": "Use typed operations through the owning component; no private schema or duplicated charge rules."
   }
 }
