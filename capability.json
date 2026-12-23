@@ -1,0 +1,508 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/billing",
+  "version": "0.0.0",
+  "classification": "domain",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Billing",
+      "contractVersion": "1",
+      "interfaces": [
+        "charge-assessment",
+        "charge-lifecycle",
+        "billing-run",
+        "charge-dispute",
+        "charge-history",
+        "commercial-evidence",
+        "billing-arrangements",
+        "billing-handoff",
+        "billing-authority",
+        "billing-queries",
+        "billing-http",
+        "billing-settings",
+        "billing-errors",
+        "billing-events",
+        "billing-tasks",
+        "billing-report-source",
+        "billing-policy-facts",
+        "billing-portability",
+        "billing-health",
+        "billing-presentation",
+        "help-resources",
+        "internationalisation-resources"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "Identity",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "standing-query",
+        "governance-facts"
+      ],
+      "purpose": "Trusted standing, ownership and scope"
+    },
+    {
+      "capability": "Authentication",
+      "contractVersion": "2",
+      "optional": false,
+      "interfaces": [
+        "authentication-assertion",
+        "reauthentication"
+      ],
+      "purpose": "Published v2 target for complete assertion/reauthentication and guest/service scope; compatible v1 human-only subset requires qualification; no fabricated assurance."
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "4",
+      "optional": false,
+      "interfaces": [
+        "access-decision"
+      ],
+      "purpose": "Resource-specific authorisation"
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "current-time",
+        "calendar-periods",
+        "temporal-arithmetic",
+        "temporal-validation",
+        "time-zone-interpretation"
+      ],
+      "purpose": "Qualified periods, deadlines and current time"
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "setting-declaration",
+        "effective-settings"
+      ],
+      "purpose": "Governed effective settings"
+    },
+    {
+      "capability": "Party",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "party-reference",
+        "representation-evidence"
+      ],
+      "purpose": "Attributable commercial counterparties"
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "Qualified public failure contract"
+    },
+    {
+      "capability": "UuidGenerator",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "generate-uuid",
+        "validate-uuid"
+      ],
+      "purpose": "Owned identities"
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "evidence-intake",
+        "evidence-definition"
+      ],
+      "purpose": "Published 1.0.0-target intake, definitions, independent custody and source relay; incompatible legacy development candidate is not accepted."
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "diagnostic-intake"
+      ],
+      "purpose": "Operational diagnostic binding"
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "qualified-constraint",
+        "hold-instruction",
+        "privacy-custodian"
+      ],
+      "purpose": "Qualified legal constraints, preservation and disposition"
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "disclosure-constraint",
+        "retention-coordination"
+      ],
+      "purpose": "Protected disclosure and retention"
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "message-handoff"
+      ],
+      "purpose": "Committed outbox transport; documented custody semantics mapped; exact callable shape pending provider publication. Absent distributed mode: retain outbox; direct authorised consumption only."
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "schedule-registration",
+        "occurrence-dispatch"
+      ],
+      "purpose": "Recurring and unattended mode; absence: Manual authorised one-off operations remain; unattended execution unavailable."
+    },
+    {
+      "capability": "Pricing",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "price-decision",
+        "quote"
+      ],
+      "purpose": "Rated price or quote mode; absence: Only separately authorised fixed commercial basis; otherwise hold."
+    },
+    {
+      "capability": "Invoice",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "invoice-issue",
+        "credit-debit-document",
+        "document-settlement-status"
+      ],
+      "purpose": "Selected invoice workflow; absence: Charge remains locally authoritative; document status unavailable/pending."
+    },
+    {
+      "capability": "Accounting",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "financial-operation-result",
+        "authority-reconciliation"
+      ],
+      "purpose": "Selected recognition and reconciliation workflow; absence: Do not infer recognition or settlement."
+    },
+    {
+      "capability": "PaymentGateway",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "payment-initiation",
+        "payment-refund",
+        "payment-reconciliation"
+      ],
+      "purpose": "Selected collection or refund workflow; absence: Payment/refund unavailable; no effect inferred."
+    },
+    {
+      "capability": "Integrations",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "provider-operation",
+        "callback-intake",
+        "synchronisation"
+      ],
+      "purpose": "External authority mode; absence: Native scope remains independent; selected external scope held without fallback."
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "procedure-requirement-evidence",
+        "approval-case",
+        "approval-outcome"
+      ],
+      "purpose": "Binding procedure mode; absence: Hold effect when procedure required and unavailable."
+    },
+    {
+      "capability": "Notifications",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "notice-intake",
+        "delivery-status"
+      ],
+      "purpose": "Applicable notice mode; absence: Hold binding effects or preserve pending follow-up."
+    },
+    {
+      "capability": "Reporting",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "report-query"
+      ],
+      "purpose": "Advanced reports; absence: Native summaries remain available."
+    },
+    {
+      "capability": "Search",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "source-registration",
+        "index-projection"
+      ],
+      "purpose": "Reusable discovery; absence: Bounded authorised native filters remain."
+    },
+    {
+      "capability": "Caching",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "purpose": "Optional derived summary acceleration; absence: Bounded authoritative reads.",
+      "interfaces": [
+        "cache-read",
+        "cache-write",
+        "cache-invalidation"
+      ]
+    },
+    {
+      "capability": "Observability",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "signal-intake"
+      ],
+      "purpose": "Operational metrics integration; absence: Redacted native health remains."
+    },
+    {
+      "capability": "StorageService",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "file-placement",
+        "file-delivery",
+        "file-deletion"
+      ],
+      "purpose": "Retained export files; absence: No retained file feature; bounded direct output."
+    },
+    {
+      "capability": "Export",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "generate-file"
+      ],
+      "purpose": "Expanded export format; absence: Bounded native JSON/CSV remains."
+    },
+    {
+      "capability": "ThemeManagement",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "Enabled presentation; absence: Headless core; do not enable nonconforming workspace."
+    },
+    {
+      "capability": "UI",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "component-library"
+      ],
+      "purpose": "Enabled presentation; absence: Headless core; do not enable nonconforming workspace."
+    },
+    {
+      "capability": "Help",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "contextual-help"
+      ],
+      "purpose": "Optional contextual help; absence: Essential inline instructions and native resource contribution remain."
+    },
+    {
+      "capability": "Localisation",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "translation-request"
+      ],
+      "purpose": "Qualified legal content translation; absence: Use source-approved variants only; hold if mandatory variant missing."
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./contracts",
+    "./server",
+    "./client",
+    "./migrations",
+    "./testing",
+    "./messages",
+    "./help"
+  ],
+  "ports": [
+    {
+      "port": "database",
+      "optional": false
+    },
+    {
+      "port": "resolveCaller",
+      "optional": false
+    },
+    {
+      "port": "resolveScope",
+      "optional": false,
+      "purpose": "Strong Identity standing, authoritative controlling group, entity and installation/tenant context; never supplied by browser."
+    },
+    {
+      "port": "decide",
+      "optional": false
+    },
+    {
+      "port": "clock",
+      "optional": false
+    },
+    {
+      "port": "configuration",
+      "optional": false
+    },
+    {
+      "port": "party",
+      "optional": false
+    },
+    {
+      "port": "audit",
+      "optional": false
+    },
+    {
+      "port": "logging",
+      "optional": false
+    },
+    {
+      "port": "legal-compliance",
+      "optional": false
+    },
+    {
+      "port": "privacy",
+      "optional": false
+    },
+    {
+      "port": "message-queue",
+      "optional": true
+    },
+    {
+      "port": "scheduler",
+      "optional": true
+    },
+    {
+      "port": "pricing",
+      "optional": true
+    },
+    {
+      "port": "invoice",
+      "optional": true
+    },
+    {
+      "port": "accounting",
+      "optional": true
+    },
+    {
+      "port": "payment-gateway",
+      "optional": true
+    },
+    {
+      "port": "integrations",
+      "optional": true
+    },
+    {
+      "port": "workflow",
+      "optional": true
+    },
+    {
+      "port": "notifications",
+      "optional": true
+    },
+    {
+      "port": "reporting",
+      "optional": true
+    },
+    {
+      "port": "search",
+      "optional": true
+    },
+    {
+      "port": "caching",
+      "optional": true
+    },
+    {
+      "port": "observability",
+      "optional": true
+    },
+    {
+      "port": "storage",
+      "optional": true
+    },
+    {
+      "port": "export",
+      "optional": true
+    },
+    {
+      "port": "theme-manager",
+      "optional": true
+    },
+    {
+      "port": "ui",
+      "optional": true
+    },
+    {
+      "port": "help",
+      "optional": true
+    },
+    {
+      "port": "localisation",
+      "optional": true
+    },
+    {
+      "port": "source-qualification",
+      "optional": true
+    }
+  ],
+  "integration": {
+    "composition": "One composeBilling operation; resolveCaller, resolveScope and decide from qualified IAM; optional Nuxt layer; <=50 capability-specific host lines.",
+    "consumers": "Use typed operations through the owning component; no private schema or duplicated charge rules."
+  }
+}
